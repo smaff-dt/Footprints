@@ -340,17 +340,17 @@ export function SnapshotView(props: {
   }
   const zoneNums = new Map(zoneIdx.map((i) => [i, numbersOf(i)]));
   const valueOf = (i: number) => zoneValue(zoneNums.get(i) ?? numbersOf(i), activeMetric);
-  // Colors spread from the lowest to the highest value among the zones that are
-  // on, on a square-root scale: one zone far ahead of the others (a hero button
-  // with 13% of the clicks) would otherwise leave all the rest the same blue.
-  // Zones with nothing (0 or no value) are grey, apart from the scale.
-  const zoneValues = zoneIdx.map((i) => valueOf(i) ?? 0).filter((v) => v > 0);
-  const maxValue = Math.max(...zoneValues, 0);
-  const minValue = Math.min(...zoneValues, maxValue);
+  // Colors by rank among the zones that are on: the highest is red, the lowest
+  // blue, the others spread evenly in between, in order (equal values, equal
+  // colors). One zone far ahead of the others (a buy box with 58% of the
+  // clicks) would otherwise leave all the rest the same blue; the number on
+  // each zone gives the size. Zones with nothing (0 or no value) are grey,
+  // apart from the scale.
+  const ranked = Array.from(new Set(zoneIdx.map((i) => valueOf(i) ?? 0).filter((v) => v > 0))).sort((x, y) => x - y);
   const ratioOf = (i: number): number | null => {
     const v = valueOf(i) ?? 0;
     if (v <= 0) return null;
-    return maxValue - minValue > 1e-9 ? Math.sqrt((v - minValue) / (maxValue - minValue)) : 0.5;
+    return ranked.length > 1 ? ranked.indexOf(v) / (ranked.length - 1) : 0.5;
   };
 
   // ── Changing the zoning ────────────────────────────────────────────────────
