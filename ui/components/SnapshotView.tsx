@@ -112,8 +112,12 @@ export interface ZoneCount {
 
 type Count = ZoneCount | "loading" | "error";
 
-/** Zone colors on the same cold-to-hot scale as the heatmaps. */
-function zoneColor(ratio: number): { fill: string; line: string; bg: string; fg: string } {
+/** A zone with nothing in it (no clicks, no friction…): grey, apart from the scale. */
+const NOTHING = { fill: "rgba(148,154,166,0.22)", line: "rgb(148,154,166)", bg: "rgb(120,126,138)", fg: "#FFFFFF" };
+
+/** Zone colors on the same cold-to-hot scale as the heatmaps; null: nothing to show. */
+function zoneColor(ratio: number | null): { fill: string; line: string; bg: string; fg: string } {
+  if (ratio === null) return NOTHING;
   const [r, g, b] = heatRgb(ratio);
   const light = 0.299 * r + 0.587 * g + 0.114 * b > 150;
   return { fill: `rgba(${r},${g},${b},0.38)`, line: `rgb(${r},${g},${b})`, bg: `rgb(${r},${g},${b})`, fg: light ? "#16191F" : "#FFFFFF" };
@@ -336,11 +340,18 @@ export function SnapshotView(props: {
   }
   const zoneNums = new Map(zoneIdx.map((i) => [i, numbersOf(i)]));
   const valueOf = (i: number) => zoneValue(zoneNums.get(i) ?? numbersOf(i), activeMetric);
-  // Colors spread from the lowest to the highest value among the zones that are on.
-  const zoneValues = zoneIdx.map((i) => valueOf(i) ?? 0);
+  // Colors spread from the lowest to the highest value among the zones that are
+  // on, on a square-root scale: one zone far ahead of the others (a hero button
+  // with 13% of the clicks) would otherwise leave all the rest the same blue.
+  // Zones with nothing (0 or no value) are grey, apart from the scale.
+  const zoneValues = zoneIdx.map((i) => valueOf(i) ?? 0).filter((v) => v > 0);
   const maxValue = Math.max(...zoneValues, 0);
   const minValue = Math.min(...zoneValues, maxValue);
-  const ratioOf = (i: number) => (maxValue - minValue > 1e-9 ? ((valueOf(i) ?? 0) - minValue) / (maxValue - minValue) : 0.5);
+  const ratioOf = (i: number): number | null => {
+    const v = valueOf(i) ?? 0;
+    if (v <= 0) return null;
+    return maxValue - minValue > 1e-9 ? Math.sqrt((v - minValue) / (maxValue - minValue)) : 0.5;
+  };
 
   // ── Changing the zoning ────────────────────────────────────────────────────
   function setZones(next: number[], names = props.names) {
@@ -1170,7 +1181,7 @@ function FrictionBlock(props: {
 
 function ZoneRow(props: {
   value: string;
-  ratio: number;
+  ratio: number | null;
   name: string;
   suggested: string | null;
   selected: boolean;
