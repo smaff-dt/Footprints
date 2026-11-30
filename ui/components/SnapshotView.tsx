@@ -473,13 +473,12 @@ export function SnapshotView(props: {
     height: `${(100 * b.h) / H}%`,
   });
 
+  // The share of the page's clicks on elements of the snapshot is kept out of
+  // sight (a data-coverage attribute, for checks): clicks on a cookie banner,
+  // menus and pop-ups (left out of the picture on purpose) would make most
+  // pages look wrong, and users are not asked to judge the data.
   const coverage = matching.totalClicks ? matching.matchedClicks / matching.totalClicks : 1;
   const notes: string[] = [];
-  if (matching.totalClicks && coverage < 0.8) {
-    notes.push(
-      `Only ${formatShare(coverage)} of this period's clicks are on elements of this snapshot. The page may have changed since it was taken: consider a new snapshot.`,
-    );
-  }
   if (snapshot.truncated) notes.push("The page is very long: the snapshot stops at 16,000 pixels.");
   if (goal?.error) notes.push(`Could not compute conversions: ${goal.error}`);
 
@@ -592,6 +591,7 @@ export function SnapshotView(props: {
         )}
       </div>
 
+      <span hidden data-coverage={coverage.toFixed(3)} />
       {notes.map((n) => (
         <div key={n} role="note" style={{ padding: "10px 12px", borderRadius: 10, background: c.warnSoft, color: c.warnInk, fontSize: 14 }}>
           {n}

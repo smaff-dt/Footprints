@@ -154,6 +154,7 @@ with sync_playwright() as p:
     placement = json.loads(pg.get_attribute("[data-placement]", "data-placement"))
     check("every click of the test data is placed on its element", placement == {"placed": 20 * len(rows), "exact": 20 * len(rows), "approx": 0, "unplaced": 0}, placement)
     check("how clicks were placed is not shown to users", pg.locator("[data-placement]").is_hidden() and "exact" not in pg.inner_text("aside"))
+    check("nor how many of the page's clicks are on the snapshot", pg.locator("[data-coverage]").is_hidden() and "of this period's clicks" not in pg.inner_text("body"))
     view(pg, "Scroll heatmap")
     pg.mouse.move(t["x"], t["y"] + 200); pg.wait_for_timeout(150)
     tip = pg.inner_text("[role=tooltip]").replace("\n", " ")
