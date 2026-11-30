@@ -202,9 +202,11 @@ with sync_playwright() as p:
     pg.click("[role=option]:has-text('Rage clicks')"); pg.wait_for_timeout(500)
     pg.click("text=Suggest zones"); pg.wait_for_timeout(500)
     said = pg.inner_text("[role=status]")
+    check("with rage clicks on, Suggest zones still picks by click rate, and switches back to it", "highest click rate" in said and pg.inner_text("[id^=strato-select-trigger]") == "Click rate", said[:120])
+    pick_metric(pg, "Rage clicks")
     labels = pg.eval_on_selector_all("[data-zone] button", "els => els.map(e => e.textContent).filter(t => t.includes('%'))")
-    # 280 of the 1,234 visits counted in "Product 1" rage-clicked its button: 23%; 27 of 1,234 in "Product 2": 2.2%.
-    check("with rage clicks on the zones, Suggest zones finds where they are highest", "highest share of rage clicks" in said and "Hot products · position 1, Hot products · position 2" in said and sorted(labels) == ["2.2%", "23%"], (said[:120], labels))
+    # 27 of the 1,234 visits counted in "Product 2" rage-clicked its button: 2.2%.
+    check("the zones can be colored by rage clicks", "2.2%" in labels and len(labels) == 3, labels)
     pg.locator("aside button", has_text="Hot products · position 2").first.click(); pg.wait_for_timeout(500)
     card = pg.inner_text("[aria-label='Selected zone']").replace("\n", " · ")
     check("the details show rage clicks next to the page average", "Rage clicks · 2.2% · page average 0.9% · 27 visits, up to 3 clicks in 2 seconds" in card, card[card.find("FRICTION"):][:160])
@@ -212,7 +214,7 @@ with sync_playwright() as p:
     check("…and no claim about speed where no response time was recorded", "Slow response · – · page average 6.0% · No response time was recorded here" in card, card[card.find("Slow response"):][:120])
     pick_metric(pg, "Errors after click")
     labels = pg.eval_on_selector_all("[data-zone] button", "els => els.map(e => e.textContent).filter(t => t.includes('%'))")
-    check("the zones can be colored by errors after click", sorted(labels) == ["0%", "44%"], labels)
+    check("the zones can be colored by errors after click, a zone without any in grey", sorted(labels) == ["0%", "0%", "44%"] and pg.evaluate("[...document.querySelectorAll('[data-zone]')].filter(z => z.textContent.includes('0%') && !z.textContent.includes('44%')).every(z => getComputedStyle(z).borderColor === 'rgb(148, 154, 166)')"), labels)
     pick_metric(pg, "Slow response")
     pg.click("text=Turn all off"); pg.wait_for_timeout(200)
     t = box_of(pg, "Shop now")

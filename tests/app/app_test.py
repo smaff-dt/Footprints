@@ -173,9 +173,9 @@ with sync_playwright() as p:
     check("choosing rage clicks asks for the three signals, once each", friction_asked() == [1, 1, 1], friction_asked())
     pg.click("text=Suggest zones"); pg.wait_for_timeout(600)
     said = pg.inner_text("aside [role=status]")
-    check("the analysis finds the zone with rage clicks", "highest share of rage clicks" in said and pg.locator("[data-zone]").count() >= 1, said[:140])
+    metric_now = pg.inner_text("[id^=strato-select-trigger]")
+    check("Suggest zones always picks by click rate, and switches the metric to it", "highest click rate" in said and metric_now == "Click rate" and pg.locator("[data-zone]").count() == 3, (said[:140], metric_now))
     pg.click("text=Turn all off"); pg.wait_for_timeout(1200)
-    pick_metric("Click rate"); pg.wait_for_timeout(300)
     check("back on click rate, nothing more is asked about friction", friction_asked() == [1, 1, 1], friction_asked())
     # Turn zones on and off quickly, several times: every change is saved, none is refused.
     img = pg.locator("img").first.bounding_box()

@@ -341,16 +341,29 @@ export function SnapshotView(props: {
   const zoneNums = new Map(zoneIdx.map((i) => [i, numbersOf(i)]));
   const valueOf = (i: number) => zoneValue(zoneNums.get(i) ?? numbersOf(i), activeMetric);
   // Colors by rank among the zones that are on: the highest is red, the lowest
-  // blue, the others spread evenly in between, in order (equal values, equal
-  // colors). One zone far ahead of the others (a buy box with 58% of the
-  // clicks) would otherwise leave all the rest the same blue; the number on
-  // each zone gives the size. Zones with nothing (0 or no value) are grey,
-  // apart from the scale.
-  const ranked = Array.from(new Set(zoneIdx.map((i) => valueOf(i) ?? 0).filter((v) => v > 0))).sort((x, y) => x - y);
+  // blue, the others spread evenly in between, in order. One zone far ahead of
+  // the others (a buy box with 58% of the clicks) would otherwise leave all the
+  // rest the same blue; the number on each zone gives the size. Values within
+  // 10% of each other share a color (6.3% and 6.6%), so near-equal zones do not
+  // look different. Zones with nothing (0 or no value) are grey, apart from the scale.
+  const colorStep = (() => {
+    const values = Array.from(new Set(zoneIdx.map((i) => valueOf(i) ?? 0).filter((v) => v > 0))).sort((x, y) => x - y);
+    const step = new Map<number, number>();
+    let n = -1;
+    let start = 0;
+    for (const v of values) {
+      if (n < 0 || v > start * 1.1) {
+        n++;
+        start = v;
+      }
+      step.set(v, n);
+    }
+    return { step, steps: n + 1 };
+  })();
   const ratioOf = (i: number): number | null => {
     const v = valueOf(i) ?? 0;
     if (v <= 0) return null;
-    return ranked.length > 1 ? ranked.indexOf(v) / (ranked.length - 1) : 0.5;
+    return colorStep.steps > 1 ? (colorStep.step.get(v) ?? 0) / (colorStep.steps - 1) : 0.5;
   };
 
   // ── Changing the zoning ────────────────────────────────────────────────────
@@ -387,31 +400,9 @@ export function SnapshotView(props: {
     setZones(zoneIdx, { ...props.names, [pathOf(i)]: name });
   }
   function suggest() {
-    // With a friction metric on the zones: the zones where it is highest.
-    if (isFriction(activeMetric)) {
-      const signal = activeMetric;
-      const text = SIGNAL_TEXT[signal];
-      if (!friction || !friction.loaded[signal]) {
-        setSuggestNote(frictionData?.[signal].error ? `Could not load ${text.label.toLowerCase()}: ${frictionData[signal].error}` : text.looking);
-        return;
-      }
-      // Slow responses are over all the page's visits and also come from keys typed in a
-      // field: any block can be suggested. Rage clicks and errors follow clicks.
-      const picked = suggestZones(map, tree, inside, (i) => zoneValue(numbersOf(i), signal), 3, signal !== "slow").filter((i) => (zoneValue(numbersOf(i), signal) ?? 0) > 0);
-      if (picked.length === 0) {
-        setSuggestNote(text.none);
-        return;
-      }
-      setZones(picked);
-      setSelected(null);
-      setOverlapNote(null);
-      setSuggestNote(
-        `${picked.length === 1 ? "This zone has" : `These ${picked.length} zones have`} the highest share of ${text.label.toLowerCase()}${signal === "slow" ? "" : " among the zones visitors click most"}: ${picked.map((i) => nameOf(i)).join(", ")}.`,
-      );
-      return;
-    }
-    // Otherwise ranked by click rate (when scroll data gives it, else by clicks),
-    // and the zones then show click rate, so the labels match the choice.
+    // Always the three zones with the highest click rate (by clicks when there is
+    // no scroll data to give it), whatever metric was on: the zones then show
+    // click rate, so the labels match the choice.
     const byRate = metricOptions.some((m) => m.value === "rate");
     const picked = suggestZones(map, tree, inside, byRate ? (i) => zoneValue(numbersOf(i), "rate") : null);
     if (picked.length === 0) {
