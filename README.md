@@ -41,7 +41,7 @@ run apps.
    first.
 2. **Run or install the app.** In a terminal, in this folder:
    ```bash
-   npm install
+   npm install   # once, in this folder (about a minute); without it: "dt-app: command not found"
    # try it, running from your computer:
    npm start -- --environment-url https://<your-environment>.apps.dynatrace.com
    # or install it for everyone on the environment:
@@ -53,6 +53,9 @@ run apps.
    `footprints-extension-<version>.zip`, open `chrome://extensions`, turn on
    **Developer mode**, click **Load unpacked** and choose the unzipped folder
    (details in [Install the extension](#install-the-extension-chrome-or-edge)).
+   Keep **one** Footprints extension on: with two copies on, both answer the
+   app and snapshots take minutes instead of seconds. The first snapshot of a
+   site opens a small Footprints window asking to allow that site.
 4. **First analysis.** In Footprints: **New snapshot** → the application →
    a page (the most visited come first) → take it automatically. When the
    picture is saved, the analysis opens: **Zones**, **Click heatmap**,
