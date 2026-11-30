@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.dt-app/
+*.log
+.DS_Store
+footprints-extension-*.zip
+.pack/
+footprints-*.zip
+.export/

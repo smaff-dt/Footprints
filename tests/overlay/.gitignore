@@ -1,0 +1,6 @@
+*.png
+!green.png
+*.jpg
+snapshot.json
+__pycache__/
+auto-*.json

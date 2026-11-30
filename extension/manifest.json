@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Footprints",
+  "version": "0.6.4",
+  "description": "Takes page snapshots for the Footprints app for Dynatrace: a picture of the page as your visitors see it, and a map of its blocks.",
+  "permissions": [
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "clipboardRead",
+    "debugger"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "action": {
+    "default_title": "Footprints",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "panel.html",
+        "panel.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.apps.dynatrace.com/*",
+        "https://*.dynatracelabs.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "run_at": "document_start"
+    }
+  ]
+}

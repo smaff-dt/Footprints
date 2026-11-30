@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footprints</title>
+    <style>
+      body { margin: 0; width: 320px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #16191F; }
+      main { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+      h1 { margin: 0; font-size: 16px; }
+      h2 { margin: 6px 0 0; font-size: 13px; }
+      p { margin: 0; color: #5B6270; }
+      button { min-height: 40px; border-radius: 10px; border: 1px solid #16191F; background: #16191F; color: #fff;
+        font: inherit; font-weight: 600; cursor: pointer; }
+      button:focus-visible { outline: 3px solid #2F4BD8; outline-offset: 2px; }
+      #status { min-height: 18px; }
+      .error { color: #9A3412; }
+      ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+      li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px;
+        border: 1px solid #E2E5EA; border-radius: 8px; }
+      li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      li button { min-height: 28px; padding: 0 10px; border-radius: 6px; border-color: #CDD2DA; background: #fff; color: #16191F;
+        font-size: 12px; flex: none; }
+      hr { width: 100%; border: 0; border-top: 1px solid #E2E5EA; margin: 2px 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Footprints</h1>
+      <h2>Sites Footprints may open</h2>
+      <p id="none">None yet. Footprints asks the first time it opens a site.</p>
+      <ul id="sites" aria-label="Sites Footprints may open"></ul>
+      <hr />
+      <p>If the app cannot open a page, use <strong>Copy page data</strong> there, open the page in this tab, then:</p>
+      <button id="paste" type="button">Show copied data on this tab</button>
+      <p id="status" role="status"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

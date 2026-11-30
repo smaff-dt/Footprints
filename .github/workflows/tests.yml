@@ -1,0 +1,61 @@
+# Runs on GitHub at every push, on any branch: a green tick next to a commit
+# means the checks below passed, a red cross means something broke.
+# The same checks run on a computer with:  npm run test:all
+name: Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logic:
+    name: Types, logic, queries, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: TypeScript checks
+        run: npm run typecheck
+      - name: Logic and DQL queries
+        run: npm test
+      - name: The app builds
+        run: npm run build
+
+  browser:
+    name: Extension and app in a real browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r tests/requirements.txt
+      # GitHub's machines already have what Chromium needs: no system packages to download.
+      - run: python -m playwright install chromium
+      - name: Snapshots, page map and app in Chromium
+        run: npm run test:browser
+      - name: Keep the pictures when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-pictures
+          path: |
+            tests/overlay/*.jpg
+            tests/overlay/*.png
+            tests/app/*.png
+          if-no-files-found: ignore

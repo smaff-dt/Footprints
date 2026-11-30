@@ -1,0 +1,363 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the text of every query > applicationNames is unchanged 1`] = `
+"fetch dt.entity.application, from:now()-7d
+| fields id, entity.name
+| limit 500"
+`;
+
+exports[`the text of every query > applications is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| fieldsAdd app = coalesce(frontend.name, dt.rum.application.entity)
+| filter isNotNull(app)
+| summarize clicks = count(), by: {app}
+| sort clicks desc
+| limit 200"
+`;
+
+exports[`the text of every query > blocks is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| fieldsAdd fp_s = toString(ui_element.xpath)
+| filter in(fp_s, array("[\\"html\\",\\"body\\",\\"ul\\",\\"li\\",\\"a\\"]", "[\\"html\\",\\"body\\",\\"ul\\",\\"li\\",\\"a[2]\\"]", "[\\"html\\",\\"body\\",\\"ul\\",\\"li[2]\\",\\"a\\"]"))
+| summarize g0 = countIf(in(fp_s, array("[\\"html\\",\\"body\\",\\"ul\\",\\"li\\",\\"a\\"]", "[\\"html\\",\\"body\\",\\"ul\\",\\"li\\",\\"a[2]\\"]"))), g1 = countIf(in(fp_s, array("[\\"html\\",\\"body\\",\\"ul\\",\\"li[2]\\",\\"a\\"]"))), by: {session = dt.rum.session.id}
+| summarize v0 = countIf(g0 > 0), v1 = countIf(g0 > 0 or g1 > 0)"
+`;
+
+exports[`the text of every query > blocksWithGoal is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| fieldsAdd fp_in = fp_page == "https://shop.example.com/product/ABC", fp_goal = (lower(fp_path) == "/checkout" or lower(fp_path) == "/checkout/")
+| filter fp_in == true or fp_goal == true
+| fieldsAdd fp_at = coalesce(start_time, timestamp)
+| fieldsAdd fp_s = if(fp_in == true and interaction.type == "click", toString(ui_element.xpath))
+| filter fp_goal == true or in(fp_s, array("[\\"html\\",\\"body\\",\\"ul\\",\\"li\\",\\"a\\"]", "[\\"html\\",\\"body\\",\\"ul\\",\\"li[2]\\",\\"a\\"]"))
+| summarize goal_at = max(if(fp_goal == true, fp_at)), g0 = min(if(in(fp_s, array("[\\"html\\",\\"body\\",\\"ul\\",\\"li\\",\\"a\\"]")), fp_at)), g1 = min(if(in(fp_s, array("[\\"html\\",\\"body\\",\\"ul\\",\\"li[2]\\",\\"a\\"]")), fp_at)), by: {session = dt.rum.session.id}
+| summarize v0 = countIf(isNotNull(g0)), c0 = countIf(isNotNull(goal_at) and (goal_at > g0)), v1 = countIf(isNotNull(g1)), c1 = countIf(isNotNull(goal_at) and (goal_at > g1))"
+`;
+
+exports[`the text of every query > clickPositions is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| parse arrayFirst(positions), "LD '\\"y\\"' SPACE? ':' SPACE? '\\"'? INT:pos_y_text"
+| parse toString(positions), "LD '\\"y\\"' SPACE? ':' SPACE? '\\"'? INT:pos_y_record"
+| fieldsAdd pos_y = coalesce(pos_y_text, pos_y_record)
+| parse arrayFirst(positions), "LD '\\"x\\"' SPACE? ':' SPACE? '\\"'? INT:pos_x_text"
+| parse toString(positions), "LD '\\"x\\"' SPACE? ':' SPACE? '\\"'? INT:pos_x_record"
+| fieldsAdd pos_x = coalesce(pos_x_text, pos_x_record)
+| filter isNotNull(pos_x) and isNotNull(pos_y)
+| fieldsAdd fp_w = toDouble(browser.window.width)
+| fieldsAdd fp_layout = if(fp_w >= 1243 and fp_w <= 1319, 1280, else: if(fp_w >= 1865 and fp_w <= 1979, 1920))
+| fieldsAdd fp_width = coalesce(toDouble(fp_layout), bin(fp_w, 64)), fp_measured = isNotNull(fp_layout)
+| fieldsAdd fp_height = if(fp_layout == 1280, bin(toDouble(browser.window.height), 16))
+| summarize clicks = count(), by: {section = toString(ui_element.xpath), width = fp_width, measured = fp_measured, height = fp_height, x = bin(toDouble(pos_x), 16), y = bin(toDouble(pos_y), 16)}
+| sort clicks desc
+| limit 5000"
+`;
+
+exports[`the text of every query > clickWidths is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| summarize clicks = count(), by: {width = browser.window.width, height = browser.window.height}
+| sort clicks desc
+| limit 500"
+`;
+
+exports[`the text of every query > elementConversion is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| fieldsAdd fp_in = fp_page == "https://shop.example.com/product/ABC", fp_goal = (lower(fp_path) == "/checkout" or lower(fp_path) == "/checkout/")
+| filter fp_in == true or fp_goal == true
+| fieldsAdd fp_at = coalesce(start_time, timestamp)
+| fieldsAdd fp_click = if(fp_in == true and characteristics.has_user_interaction == true and interaction.type == "click" and not(contains(toString(ui_element.xpath), "footprints-overlay-host")), toString(ui_element.xpath))
+| summarize goal_at = max(if(fp_goal == true, fp_at)), landed_at = min(if(fp_in == true, fp_at)), clicked = arrayRemoveNulls(collectArray(if(isNotNull(fp_click), record(section = fp_click, at = fp_at)))), by: {session = dt.rum.session.id}
+| filter isNotNull(landed_at)
+| expand clicked
+| summarize first_click = min(clicked[at]), goal_at = takeAny(goal_at), by: {section = clicked[section], session}
+| summarize visits = count(), converted = countIf(isNotNull(goal_at) and goal_at > first_click), by: {section}
+| sort visits desc
+| limit 3000"
+`;
+
+exports[`the text of every query > elements is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| fieldsAdd section = toString(ui_element.xpath)
+| summarize clicks = count(), visits = countDistinct(dt.rum.session.id), name = takeAny(coalesce(ui_element.custom_name, ui_element.name, ui_element.detected_name)), tag = takeAny(ui_element.tag_name), node = takeAny(arrayLast(ui_element.xpath)), by: {section}
+| sort visits desc
+| limit 3000"
+`;
+
+exports[`the text of every query > errorsAfterClick is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter isNull(browser.window.width) or (browser.window.width >= 1024)
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| fieldsAdd fp_at = coalesce(start_time, timestamp)
+| fieldsAdd fp_click = if(characteristics.has_user_interaction == true and interaction.type == "click" and not(contains(toString(ui_element.xpath), "footprints-overlay-host")), toString(ui_element.xpath))
+| fieldsAdd fp_error = if(coalesce(characteristics.has_exception, false), "exception", else: if(coalesce(characteristics.has_failed_request, false), "request"))
+| filter isNotNull(fp_click) or isNotNull(fp_error)
+| summarize clicked = arrayRemoveNulls(collectArray(if(isNotNull(fp_click), record(section = fp_click, at = fp_at)))), errors = arrayRemoveNulls(collectArray(if(isNotNull(fp_error), record(kind = fp_error, at = fp_at, what = coalesce(exception.message, error.name, url.path, url.full))))), by: {session = dt.rum.session.id}
+| filter arraySize(clicked) > 0 and arraySize(errors) > 0
+| expand clicked
+| expand errors
+| filter errors[at] >= clicked[at] and errors[at] <= clicked[at] + 3s
+| summarize visits = countDistinct(session), exceptions = countIf(errors[kind] == "exception"), requests = countIf(errors[kind] == "request"), what = takeAny(errors[what]), by: {section = clicked[section]}
+| sort visits desc
+| limit 3000"
+`;
+
+exports[`the text of every query > pageConversion is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| fieldsAdd fp_in = fp_page == "https://shop.example.com/product/ABC", fp_goal = (lower(fp_path) == "/checkout" or lower(fp_path) == "/checkout/")
+| filter fp_in == true or fp_goal == true
+| fieldsAdd fp_at = coalesce(start_time, timestamp)
+| fieldsAdd fp_click = if(fp_in == true and characteristics.has_user_interaction == true and interaction.type == "click" and not(contains(toString(ui_element.xpath), "footprints-overlay-host")), toString(ui_element.xpath))
+| summarize goal_at = max(if(fp_goal == true, fp_at)), landed_at = min(if(fp_in == true, fp_at)), clicked = arrayRemoveNulls(collectArray(if(isNotNull(fp_click), record(section = fp_click, at = fp_at)))), by: {session = dt.rum.session.id}
+| filter isNotNull(landed_at)
+| summarize visits = count(), converted = countIf(isNotNull(goal_at) and goal_at > landed_at)"
+`;
+
+exports[`the text of every query > pageVisits is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| summarize visits = countDistinct(dt.rum.session.id)"
+`;
+
+exports[`the text of every query > pages is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter isNotNull(fp_page)
+| summarize clicks = count(), visits = countDistinct(dt.rum.session.id), by: {fp_page}
+| sort visits desc
+| limit 1000"
+`;
+
+exports[`the text of every query > pagesOfGroup is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter isNotNull(fp_page)
+| filter (startsWith(lower(fp_path), "/product/") and contains(lower(fp_query), "utm_source=newsletter"))
+| summarize clicks = count(), visits = countDistinct(dt.rum.session.id), by: {fp_page}
+| sort visits desc
+| limit 1000"
+`;
+
+exports[`the text of every query > pagesSearch is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter isNotNull(fp_page)
+| filter contains(lower(fp_page), "product")
+| summarize clicks = count(), visits = countDistinct(dt.rum.session.id), by: {fp_page}
+| sort visits desc
+| limit 200"
+`;
+
+exports[`the text of every query > rageClicks is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| fieldsAdd fp_ms = unixMillisFromTimestamp(coalesce(start_time, timestamp)), section = toString(ui_element.xpath)
+| fieldsAdd fp_window = array(bin(fp_ms, 2000), bin(fp_ms + 1000, 2000) - 1000)
+| expand fp_window
+| summarize in_window = count(), by: {session = dt.rum.session.id, section, fp_window}
+| filter in_window >= 3
+| summarize most = max(in_window), by: {session, section}
+| summarize visits = count(), most = max(most), by: {section}
+| sort visits desc
+| limit 3000"
+`;
+
+exports[`the text of every query > scrollDepth is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| parse arrayFirst(positions), "LD '\\"y\\"' SPACE? ':' SPACE? '\\"'? INT:pos_y_text"
+| parse toString(positions), "LD '\\"y\\"' SPACE? ':' SPACE? '\\"'? INT:pos_y_record"
+| fieldsAdd pos_y = coalesce(pos_y_text, pos_y_record)
+| fieldsAdd window_h = toDouble(browser.window.height), pos_y = toDouble(pos_y)
+| fieldsAdd page_scroll = interaction.type == "scroll" and (isNull(ui_element.tag_name) or ui_element.tag_name == "html" or ui_element.tag_name == "body")
+| fieldsAdd scroll_seen = if(page_scroll == true, pos_y + window_h), click_seen = if(interaction.type == "click", pos_y)
+| summarize screen = max(window_h), scrolled = max(scroll_seen), clicked = max(click_seen), by: {dt.rum.session.id}
+| fieldsAdd seen = arrayMax(arrayRemoveNulls(array(screen, scrolled, clicked)))
+| filter isNotNull(seen) and seen > 0
+| summarize visits = count(), by: {depth = bin(seen, 50)}
+| sort depth asc
+| limit 2000"
+`;
+
+exports[`the text of every query > slowResponses is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter isNull(browser.window.width) or (browser.window.width >= 1024)
+| filter isNotNull(inp.ui_element.xpath) and isNotNull(inp.duration)
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| summarize ms = max(toDouble(inp.duration)), by: {session = dt.rum.session.id, section = toString(inp.ui_element.xpath)}
+| summarize visits = count(), slow = countIf(ms > 200), p75 = percentile(ms, 75), by: {section}
+| sort slow desc
+| limit 3000"
+`;
+
+exports[`the text of every query > zone is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter characteristics.has_user_interaction == true and interaction.type == "click"
+| filter isNull(ui_element.xpath) or not(contains(toString(ui_element.xpath), "footprints-overlay-host"))
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| filter fp_page == "https://shop.example.com/product/ABC"
+| filter in(toString(ui_element.xpath), array("[\\"html\\",\\"body\\",\\"main\\",\\"button\\"]"))
+| summarize visits = countDistinct(dt.rum.session.id)"
+`;
+
+exports[`the text of every query > zoneWithGoal is unchanged 1`] = `
+"fetch user.events, from:now()-7d
+| filter frontend.name == "Astroshop"
+| filter browser.window.width >= 1024
+| fieldsAdd fp_address = splitString(coalesce(view.url.full, page.url.full), "#")[0]
+| fieldsAdd fp_page = splitString(fp_address, "?")[0]
+| fieldsAdd fp_host = splitString(fp_page, "/")[2]
+| fieldsAdd fp_path_raw = substring(fp_page, from: stringLength(splitString(fp_page, "/")[0]) + 2 + stringLength(fp_host))
+| fieldsAdd fp_path = if(isNull(fp_path_raw) or fp_path_raw == "", "/", else: fp_path_raw)
+| fieldsAdd fp_query = if(fp_address != fp_page, substring(fp_address, from: stringLength(fp_page) + 1), else: "")
+| fieldsAdd fp_in = fp_page == "https://shop.example.com/product/ABC", fp_goal = (lower(fp_path) == "/checkout" or lower(fp_path) == "/checkout/")
+| filter fp_in == true or fp_goal == true
+| fieldsAdd fp_at = coalesce(start_time, timestamp)
+| fieldsAdd fp_click_at = if(fp_in == true and interaction.type == "click" and in(toString(ui_element.xpath), array("[\\"html\\",\\"body\\",\\"main\\",\\"button\\"]")), fp_at)
+| summarize goal_at = max(if(fp_goal == true, fp_at)), first_click = min(fp_click_at), by: {session = dt.rum.session.id}
+| filter isNotNull(first_click)
+| summarize visits = count(), converted = countIf(isNotNull(goal_at) and goal_at > first_click)"
+`;
